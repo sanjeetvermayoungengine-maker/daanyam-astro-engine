@@ -724,7 +724,7 @@ async fn sidereal_chart_contract_includes_chart_metadata() {
     assert_eq!(json["data"]["dasha"]["birth_nakshatra"].as_str(), Some("pushya"));
     assert_eq!(json["data"]["dasha"]["birth_pada"].as_u64(), Some(2));
     assert_eq!(json["data"]["dasha"]["current"]["maha"]["lord"].as_str(), Some("saturn"));
-    assert_eq!(json["data"]["dasha"]["current"]["antar"]["lord"].as_str(), Some("saturn"));
+    assert_eq!(json["data"]["dasha"]["current"]["antar"]["lord"].as_str(), Some("venus"));
     assert_eq!(json["data"]["dasha"]["current"]["pratyantar"]["lord"].as_str(), Some("saturn"));
     assert_eq!(json["data"]["node_policy"].as_str(), Some(astro_api::NODE_POLICY_ID));
     assert_eq!(json["data"]["lahiri_algorithm"].as_str(), Some(astro_vedic::LAHIRI_ALGO_ID));
@@ -763,8 +763,12 @@ async fn sidereal_chart_with_de440_kernel_reports_real_backend_metadata() {
     assert!(!grahas.is_empty());
     for graha in grahas {
         let kernel = graha["computation_meta"]["kernel"].as_str().expect("kernel must exist");
-        assert!(kernel.starts_with("de440_"), "expected DE440 kernel metadata, got {kernel}");
-        assert_ne!(kernel, "in_memory");
+        // Rahu and Ketu are derived from the DE440 Moon; see docs/astronomy.md.
+        if matches!(graha["body"].as_str(), Some("rahu" | "ketu")) {
+            assert_eq!(kernel, "derived_true_node_from_de440_moon");
+        } else {
+            assert!(kernel.starts_with("de440_"), "expected DE440 kernel metadata, got {kernel}");
+        }
     }
 }
 

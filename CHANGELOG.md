@@ -2,8 +2,21 @@
 
 ## Unreleased
 
+## 0.20.0
+
+### Fixed
+
+- **Vimshottari dasha dates (critical, issue #6):** the birth mahadasha ran its full length from the
+  birth instant; it now runs only for the balance left at birth. Years are 365.2425 days, not 365.
+  Changes `POST /dasha` and `data.dasha` in `POST /chart/sidereal`: nearly every start and end date,
+  and many antardasha lords. Matches daanyam.in's calculator to 1 ms on 3,000 random charts.
+- Sub-periods that ended before birth are no longer listed, so `timeline.antardashas` can hold fewer
+  than 81 entries and `current_antar_pratyantars` fewer than 9. Period instants now carry milliseconds.
+- An `as_of` more than 120 years after birth returns the period that contains it.
+
 ### Changed
 
+- **Cost:** Cloud Run now scales to zero (`minScale: "0"`, was `"1"`) with `run.googleapis.com/startup-cpu-boost: "true"` in both `deploy/cloudrun/service.yaml` and `deploy/cloud_run.yaml`. The idle warm instance was ~75% of the GCP bill. First request after idle is slower (cold start).
 - **Build hygiene (no engine-output change):** `ENGINE_SEMANTIC_VERSION` is now `env!("CARGO_PKG_VERSION")`; the workspace `version` (0.1.0 -> 0.19.0) is the single source. Side effect: `computation_meta.crate_version` and request-log `engine_version` now report `0.19.0` instead of `0.1.0` (additive-in-spirit metadata correction; shape unchanged).
 - Deploys (`deploy.yml`, `cloudbuild.yaml`) now pass `GIT_COMMIT` / `BUILD_DATE` Docker build args so `GET /provenance` names the running commit instead of `unknown`. `build.rs` treats empty/`unknown` env values as unset.
 - `VALID_API_KEYS` is read from Secret Manager via `secretKeyRef` in `deploy/cloudrun/service.yaml` (secret name: `astro-valid-api-keys`, overridable with repo variable `VALID_API_KEYS_SECRET` / Cloud Build `_VALID_API_KEYS_SECRET`). The `ASTRO_VALID_API_KEYS` GitHub secret and `__VALID_API_KEYS__` sed injection are removed.

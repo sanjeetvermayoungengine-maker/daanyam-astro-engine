@@ -1,4 +1,8 @@
-# Cloud Run min-instances=1 (reliability)
+# Cloud Run min-instances (scale to zero)
+
+> **Current policy (Dec 2026): `minScale: "0"` + startup CPU boost.** The always-warm instance (`minScale: "1"`, set Nov 1, 2026) cost ~₹630/month of a ~₹840/month bill while traffic was low. Production now scales to zero and wakes on the first request; expect a slower first response after idle. Revisit `minScale: "1"` only when traffic justifies the cost.
+
+## Previous policy (Nov 2026, superseded)
 
 Production should run with **one warm instance** to avoid cold-start p95 spikes. Do **not** set `min-instances=2` without product sign-off. Do not use Spot / preemptible for this service.
 
@@ -6,8 +10,8 @@ Production should run with **one warm instance** to avoid cold-start p95 spikes.
 
 | File | Role |
 | --- | --- |
-| [`deploy/cloudrun/service.yaml`](../../deploy/cloudrun/service.yaml) | **Canonical** — used by [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml) and [`cloudbuild.yaml`](../../cloudbuild.yaml) (`minScale: "1"`). |
-| [`deploy/cloud_run.yaml`](../../deploy/cloud_run.yaml) | Alternate / hand-deploy template (`astro-engine` name, 2 CPU / 2Gi); aligned to `minScale: "1"` for parity. |
+| [`deploy/cloudrun/service.yaml`](../../deploy/cloudrun/service.yaml) | **Canonical** — used by [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml) and [`cloudbuild.yaml`](../../cloudbuild.yaml) (`minScale: "0"`). |
+| [`deploy/cloud_run.yaml`](../../deploy/cloud_run.yaml) | Alternate / hand-deploy template (`astro-engine` name, 2 CPU / 2Gi); aligned to `minScale: "0"` for parity. |
 
 ## Apply min-instances=1 (operator)
 

@@ -1,4 +1,5 @@
-//! Horizons-vetted Jupiter and Saturn station-window regressions (DE440).
+//! Jupiter and Saturn station-window regressions (DE440). Instants come from Swiss Ephemeris;
+//! they have not been re-checked against Horizons.
 
 use astro_core::{
     motion::{longitude_motion, LONGITUDE_SPEED_DELTA_DAYS},

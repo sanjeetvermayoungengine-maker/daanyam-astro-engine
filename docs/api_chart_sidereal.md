@@ -186,17 +186,17 @@ Example response excerpt:
         "maha": {
           "lord": "rahu",
           "start": "2000-01-01T12:00:00Z",
-          "end": "2017-12-27T12:00:00Z"
+          "end": "2000-09-23T15:55:51.255Z"
         },
         "antar": {
-          "lord": "jupiter",
+          "lord": "mars",
           "start": "2000-01-01T12:00:00Z",
-          "end": "2001-12-31T12:00:00Z"
+          "end": "2000-09-23T15:55:51.255Z"
         },
         "pratyantar": {
-          "lord": "saturn",
+          "lord": "jupiter",
           "start": "2000-01-01T12:00:00Z",
-          "end": "2000-03-22T12:00:00Z"
+          "end": "2000-01-15T04:33:28.185Z"
         }
       }
     },
@@ -219,7 +219,7 @@ Whole Sign house assignment for each graha is computed from sidereal sign indice
 `longitude_speed_deg_per_day` is the geometric ecliptic longitude speed from the same apparent geocentric DE440 longitude pipeline, measured as signed degrees per day around the resolved UTC instant. `retrograde` is derived from the sign of that same speed: negative means retrograde; zero or positive means direct.
 The seeded demo backend used in non-kernel tests is intentionally static, so seeded fixture responses may report `longitude_speed_deg_per_day = 0.0`. Real DE440-backed responses should show non-zero motion for moving bodies like the Moon.
 
-`dasha` is a compact chart summary derived deterministically from the chart Moon sidereal longitude and the resolved birth datetime. It returns the Moon's birth `nakshatra` and `pada`, plus the current Vimshottari `maha`, `antar`, and `pratyantar` periods as UTC ISO timestamps from the existing deterministic dasha engine. If `as_of` is omitted, `dasha.as_of_utc` defaults to the resolved birth datetime; if `as_of` is provided, the current dasha periods are selected for that explicit UTC instant.
+`dasha` is a compact chart summary derived deterministically from the chart Moon sidereal longitude and the resolved birth datetime. It returns the Moon's birth `nakshatra` and `pada`, plus the current Vimshottari `maha`, `antar`, and `pratyantar` periods as UTC ISO timestamps. The birth mahadasha runs only for the balance left at birth, periods already running at birth start at birth, and years are 365.2425 days. If `as_of` is omitted, `dasha.as_of_utc` defaults to the resolved birth datetime; if `as_of` is provided, the current dasha periods are selected for that explicit UTC instant.
 
 `summary` is the compact whole-sign chart digest. `lagna_lord` is the classical ruler of `lagna_rashi`. `house_lords` is a 12-entry array aligned to houses 1..12, where each entry is the classical ruler of that house's whole-sign rashi. `summary.houses` is a 12-entry occupancy array aligned to houses 1..12, where each entry is `{ house, occupants }` and `occupants` is derived only from the existing `grahas[]` `body` and `whole_sign_house` fields. `summary.grahas_by_rashi` groups body ids by `grahas[].sidereal_rashi` and does not duplicate longitude data. `summary.dispositors` is a one-hop dispositor summary derived from each graha's occupied sidereal rashi using the same rashi-lord mapping already used for `house_lords`.
 `summary.placement_table` is the canonical convenience view for at-a-glance placement rendering. It is derived only from the existing `grahas[]` payload, and `grahas[]` remains the canonical per-body source of truth for full chart detail. Additive divisional placement columns such as `d3_rashi` and `d9_rashi` extend `summary.placement_table` rather than introducing a parallel placement summary array.

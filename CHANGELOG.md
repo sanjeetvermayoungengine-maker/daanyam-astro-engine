@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- OpenAPI spec: `POST /dasha`, `POST /panchang/daily`, `POST /panchang/batch` and `POST /analysis/yogas`, with full
+  request and response schemas. Documents the defaults of `as_of_utc_rfc3339`, `include_timeline` and the chart's
+  `as_of`. Documentation only: no endpoint behaviour changes.
+
 ## 0.20.0
 
 ### Fixed

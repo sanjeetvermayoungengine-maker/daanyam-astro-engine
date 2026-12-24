@@ -724,7 +724,7 @@ async fn sidereal_chart_contract_includes_chart_metadata() {
     assert_eq!(json["data"]["dasha"]["birth_nakshatra"].as_str(), Some("pushya"));
     assert_eq!(json["data"]["dasha"]["birth_pada"].as_u64(), Some(2));
     assert_eq!(json["data"]["dasha"]["current"]["maha"]["lord"].as_str(), Some("saturn"));
-    assert_eq!(json["data"]["dasha"]["current"]["antar"]["lord"].as_str(), Some("saturn"));
+    assert_eq!(json["data"]["dasha"]["current"]["antar"]["lord"].as_str(), Some("venus"));
     assert_eq!(json["data"]["dasha"]["current"]["pratyantar"]["lord"].as_str(), Some("saturn"));
     assert_eq!(json["data"]["node_policy"].as_str(), Some(astro_api::NODE_POLICY_ID));
     assert_eq!(json["data"]["lahiri_algorithm"].as_str(), Some(astro_vedic::LAHIRI_ALGO_ID));

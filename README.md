@@ -57,7 +57,7 @@ PR automation lives in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). M
 
 ## Current status
 
-Current release: **v0.19.0** (Phase 1 closed at v0.18.0; see [CHANGELOG.md](CHANGELOG.md)). The HTTP API serves Lahiri sidereal positions and charts (with yogas), dasha, panchang, and a public provenance manifest. Western tropical output is in progress (see [SPRINT_PLAN.md](SPRINT_PLAN.md), Phase 4).
+Current release: **v0.20.0** (Phase 1 closed at v0.18.0; see [CHANGELOG.md](CHANGELOG.md)). The HTTP API serves Lahiri sidereal positions and charts (with yogas), dasha, panchang, and a public provenance manifest. Western tropical output is in progress (see [SPRINT_PLAN.md](SPRINT_PLAN.md), Phase 4).
 
 - **Live provenance:** `GET /provenance` (unauthenticated, `Cache-Control: public, max-age=3600`) — kernel, ayanamsa algorithm, build metadata, validation baseline, supported bodies.
 - **Phase 1 retrospective:** [docs/retros/phase1.md](docs/retros/phase1.md)

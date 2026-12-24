@@ -10,75 +10,75 @@
     "ref_system": "icrf",
     "atmospheric_refraction": "no",
     "gravitational_deflection": true,
-    "notes": "Observer-centered apparent ecliptic-of-date; matches tests/regression/manifest.json horizons_deflection_on group."
+    "notes": "Instants are 6 h after each station, located with Swiss Ephemeris (Moshier) and the engine's +/-0.5 d central difference; horizons_url is for manual cross-checking. Observer-centered apparent ecliptic-of-date; matches tests/regression/manifest.json horizons_deflection_on group."
   },
   "fixtures": [
     {
-      "utc": "2020-05-12T12:00:00Z",
-      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2020-05-12 12:00'&STOP_TIME='2020-05-12 12:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
+      "utc": "2020-05-11T10:00:00Z",
+      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2020-05-11 10:00'&STOP_TIME='2020-05-11 10:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
       "expected_speed_sign": "negative",
       "station_kind": "retrograde_entry",
       "tolerance_deg": 1e-7
     },
     {
-      "utc": "2021-05-24T12:00:00Z",
-      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2021-05-24 12:00'&STOP_TIME='2021-05-24 12:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
+      "utc": "2021-05-23T15:00:00Z",
+      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2021-05-23 15:00'&STOP_TIME='2021-05-23 15:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
       "expected_speed_sign": "negative",
       "station_kind": "retrograde_entry",
       "tolerance_deg": 1e-7
     },
     {
-      "utc": "2022-06-05T12:00:00Z",
-      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2022-06-05 12:00'&STOP_TIME='2022-06-05 12:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
+      "utc": "2022-06-05T04:00:00Z",
+      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2022-06-05 04:00'&STOP_TIME='2022-06-05 04:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
       "expected_speed_sign": "negative",
       "station_kind": "retrograde_entry",
       "tolerance_deg": 1e-7
     },
     {
-      "utc": "2023-06-18T12:00:00Z",
-      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2023-06-18 12:00'&STOP_TIME='2023-06-18 12:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
+      "utc": "2023-06-17T23:00:00Z",
+      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2023-06-17 23:00'&STOP_TIME='2023-06-17 23:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
       "expected_speed_sign": "negative",
       "station_kind": "retrograde_entry",
       "tolerance_deg": 1e-7
     },
     {
-      "utc": "2024-06-30T12:00:00Z",
-      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2024-06-30 12:00'&STOP_TIME='2024-06-30 12:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
+      "utc": "2024-06-30T01:00:00Z",
+      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2024-06-30 01:00'&STOP_TIME='2024-06-30 01:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
       "expected_speed_sign": "negative",
       "station_kind": "retrograde_entry",
       "tolerance_deg": 1e-7
     },
     {
-      "utc": "2020-09-30T12:00:00Z",
-      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2020-09-30 12:00'&STOP_TIME='2020-09-30 12:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
+      "utc": "2020-09-29T11:00:00Z",
+      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2020-09-29 11:00'&STOP_TIME='2020-09-29 11:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
       "expected_speed_sign": "positive",
       "station_kind": "direct",
       "tolerance_deg": 1e-7
     },
     {
-      "utc": "2021-10-12T12:00:00Z",
-      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2021-10-12 12:00'&STOP_TIME='2021-10-12 12:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
+      "utc": "2021-10-11T08:00:00Z",
+      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2021-10-11 08:00'&STOP_TIME='2021-10-11 08:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
       "expected_speed_sign": "positive",
       "station_kind": "direct",
       "tolerance_deg": 1e-7
     },
     {
-      "utc": "2022-10-24T12:00:00Z",
-      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2022-10-24 12:00'&STOP_TIME='2022-10-24 12:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
+      "utc": "2022-10-23T10:00:00Z",
+      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2022-10-23 10:00'&STOP_TIME='2022-10-23 10:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
       "expected_speed_sign": "positive",
       "station_kind": "direct",
       "tolerance_deg": 1e-7
     },
     {
-      "utc": "2023-11-05T12:00:00Z",
-      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2023-11-05 12:00'&STOP_TIME='2023-11-05 12:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
+      "utc": "2023-11-04T13:00:00Z",
+      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2023-11-04 13:00'&STOP_TIME='2023-11-04 13:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
       "expected_speed_sign": "positive",
       "station_kind": "direct",
       "tolerance_deg": 1e-7
     },
     {
-      "utc": "2024-11-16T12:00:00Z",
-      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2024-11-16 12:00'&STOP_TIME='2024-11-16 12:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
+      "utc": "2024-11-15T20:00:00Z",
+      "horizons_url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND='699'&CENTER='500@399'&EPHEM_TYPE=OBSERVER&QUANTITIES='31'&START_TIME='2024-11-15 20:00'&STOP_TIME='2024-11-15 20:00'&STEP_SIZE='1%20d'&APPARENT=AIRLESS&REF_SYSTEM=ICRF&ANG_FORMAT=DEG",
       "expected_speed_sign": "positive",
       "station_kind": "direct",
       "tolerance_deg": 1e-7

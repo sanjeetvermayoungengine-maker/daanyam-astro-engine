@@ -405,7 +405,7 @@ pub struct DashaRequest {
     pub moon_sidereal_longitude_deg: f64,
     pub birth_time_utc_rfc3339: String,
     /// Optional RFC-3339 instant for the "current period" snapshot.
-    /// Defaults to UTC now when omitted (preserves dasha_v1 behaviour).
+    /// When omitted: the birth instant (dasha_v1), or UTC now with `include_timeline`.
     #[serde(default)]
     pub as_of_utc_rfc3339: Option<String>,
     /// When true, include the full Maha + Antar timeline in the response.
@@ -1090,8 +1090,7 @@ async fn dasha(
         .map_err(|err| bad_request(err.to_string()))?
         .with_timezone(&Utc);
 
-    // as_of defaults to "now" when the caller does not supply it, mirroring
-    // the existing dasha_v1 contract (vimshottari_dasha == _at(birth, birth)).
+    // Only the timeline branch falls back to "now"; dasha_v1 falls back to birth below.
     let as_of = match request.as_of_utc_rfc3339.as_deref() {
         Some(value) => chrono::DateTime::parse_from_rfc3339(value)
             .map_err(|err| bad_request(err.to_string()))?
@@ -2322,17 +2321,17 @@ pub fn openapi_spec() -> Value {
                         "mahadashas": {
                             "type": "array",
                             "items": { "$ref": "#/components/schemas/DashaPeriod" },
-                            "description": "9 Mahadashas spanning the 120-yr cycle from birth_time."
+                            "description": "9 Mahadashas from birth_time. The first is the balance left at birth, the rest have full length."
                         },
                         "antardashas": {
                             "type": "array",
                             "items": { "$ref": "#/components/schemas/DashaPeriod" },
-                            "description": "81 Antardashas (9 per Maha) in chronological order."
+                            "description": "Antardashas from birth_time in chronological order: 9 per Maha, fewer in the first because those that ended before birth are omitted."
                         },
                         "current_antar_pratyantars": {
                             "type": "array",
                             "items": { "$ref": "#/components/schemas/DashaPeriod" },
-                            "description": "9 Pratyantars within the currently-active Antar."
+                            "description": "Pratyantars within the currently-active Antar: 9, or fewer when that Antar was already running at birth."
                         }
                     },
                     "required": ["mahadashas", "antardashas", "current_antar_pratyantars"]
@@ -3029,7 +3028,7 @@ mod tests {
         assert_eq!(json["data"]["dasha"]["birth_nakshatra"], "pushya");
         assert_eq!(json["data"]["dasha"]["birth_pada"], 2);
         assert_eq!(json["data"]["dasha"]["current"]["maha"]["lord"], "saturn");
-        assert_eq!(json["data"]["dasha"]["current"]["antar"]["lord"], "saturn");
+        assert_eq!(json["data"]["dasha"]["current"]["antar"]["lord"], "venus");
         assert_eq!(json["data"]["dasha"]["current"]["pratyantar"]["lord"], "saturn");
         assert_eq!(json["data"]["node_policy"], NODE_POLICY_ID);
         assert_eq!(json["data"]["lahiri_algorithm"], LAHIRI_ALGO_ID);
@@ -3456,7 +3455,8 @@ mod tests {
         let timeline = &json["data"]["timeline"];
         assert!(timeline.is_object());
         assert_eq!(timeline["mahadashas"].as_array().unwrap().len(), 9);
-        assert_eq!(timeline["antardashas"].as_array().unwrap().len(), 81);
+        // 78, not 81: three Antars of the birth Maha ended before birth.
+        assert_eq!(timeline["antardashas"].as_array().unwrap().len(), 78);
         assert_eq!(timeline["current_antar_pratyantars"].as_array().unwrap().len(), 9);
         // The "current" field must agree with the standalone "dasha" field.
         assert_eq!(json["data"]["dasha"]["maha"]["lord"], json["data"]["current"]["maha"]["lord"]);

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.20.0
+
+### Fixed
+
+- **Vimshottari dasha dates (critical, issue #6):** the birth mahadasha ran its full length from the
+  birth instant; it now runs only for the balance left at birth. Years are 365.2425 days, not 365.
+  Changes `POST /dasha` and `data.dasha` in `POST /chart/sidereal`: nearly every start and end date,
+  and many antardasha lords. Matches daanyam.in's calculator to 1 ms on 3,000 random charts.
+- Sub-periods that ended before birth are no longer listed, so `timeline.antardashas` can hold fewer
+  than 81 entries and `current_antar_pratyantars` fewer than 9. Period instants now carry milliseconds.
+- An `as_of` more than 120 years after birth returns the period that contains it.
+
 ### Changed
 
 - **Cost:** Cloud Run now scales to zero (`minScale: "0"`, was `"1"`) with `run.googleapis.com/startup-cpu-boost: "true"` in both `deploy/cloudrun/service.yaml` and `deploy/cloud_run.yaml`. The idle warm instance was ~75% of the GCP bill. First request after idle is slower (cold start).

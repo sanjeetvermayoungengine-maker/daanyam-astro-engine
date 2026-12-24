@@ -175,19 +175,23 @@ mod tests {
         assert!(error.contains("ASTRO_BACKEND"));
     }
 
-    #[tokio::test(flavor = "current_thread")]
-    async fn app_state_uses_demo_without_kernel() {
-        {
-            let _guard = env_lock();
-            std::env::remove_var("ASTRO_BACKEND");
-            std::env::remove_var("ASTRO_EPHE_PATH");
-            std::env::remove_var("ASTRO_EPHE_GCS_URI");
-            std::env::remove_var("ENVIRONMENT");
-            std::env::remove_var("NODE_ENV");
-            std::env::remove_var("ALLOW_DEMO_BACKEND");
-        }
-        let (_, mode, kernel_resolution) =
-            app_state_from_env().await.expect("demo backend must initialize without kernel");
+    #[test]
+    fn app_state_uses_demo_without_kernel() {
+        // Hold the lock until the environment has been read; other tests set ENVIRONMENT.
+        let _guard = env_lock();
+        std::env::remove_var("ASTRO_BACKEND");
+        std::env::remove_var("ASTRO_EPHE_PATH");
+        std::env::remove_var("ASTRO_EPHE_GCS_URI");
+        std::env::remove_var("ENVIRONMENT");
+        std::env::remove_var("NODE_ENV");
+        std::env::remove_var("ALLOW_DEMO_BACKEND");
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("test runtime must build");
+        let (_, mode, kernel_resolution) = runtime
+            .block_on(app_state_from_env())
+            .expect("demo backend must initialize without kernel");
         assert_eq!(mode, BackendMode::Demo);
         assert!(kernel_resolution.is_none());
     }

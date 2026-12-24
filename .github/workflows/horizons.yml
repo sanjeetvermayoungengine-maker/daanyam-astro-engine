@@ -16,7 +16,9 @@ permissions:
   id-token: write
 
 env:
-  ASTRO_EPHE_PATH: ./ephe/de440.bsp
+  # Absolute: cargo runs tests from each crate directory, where ./ephe is not found and
+  # the kernel tests silently skip.
+  ASTRO_EPHE_PATH: ${{ github.workspace }}/ephe/de440.bsp
 
 jobs:
   horizons-regression:

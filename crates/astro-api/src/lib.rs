@@ -1840,9 +1840,156 @@ pub fn openapi_spec() -> Value {
                         }
                     }
                 }
+            },
+            "/dasha": {
+                "post": {
+                    "summary": "Compute Vimshottari dasha periods",
+                    "description": "Takes the Moon's sidereal longitude at birth and the birth time, not a birth place. Get the longitude from data.moon_sidereal_longitude_deg in the POST /chart/sidereal response.",
+                    "security": [
+                        { "ApiKeyAuth": [] },
+                        { "BearerAuth": [] }
+                    ],
+                    "requestBody": {
+                        "required": true,
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/DashaRequest" }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {
+                            "description": "Vimshottari dasha",
+                            "content": {
+                                "application/json": {
+                                    "schema": { "$ref": "#/components/schemas/DashaResponse" }
+                                }
+                            }
+                        },
+                        "400": { "$ref": "#/components/responses/BadRequest" },
+                        "401": { "$ref": "#/components/responses/Unauthorized" },
+                        "422": { "$ref": "#/components/responses/UnprocessableBody" }
+                    }
+                }
+            },
+            "/panchang/daily": {
+                "post": {
+                    "summary": "Compute the Panchang for one instant and place",
+                    "security": [
+                        { "ApiKeyAuth": [] },
+                        { "BearerAuth": [] }
+                    ],
+                    "requestBody": {
+                        "required": true,
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/PanchangRequest" }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {
+                            "description": "Panchang",
+                            "content": {
+                                "application/json": {
+                                    "schema": { "$ref": "#/components/schemas/PanchangResponse" }
+                                }
+                            }
+                        },
+                        "400": { "$ref": "#/components/responses/BadRequest" },
+                        "401": { "$ref": "#/components/responses/Unauthorized" },
+                        "422": { "$ref": "#/components/responses/UnprocessableBody" }
+                    }
+                }
+            },
+            "/panchang/batch": {
+                "post": {
+                    "summary": "Compute the Panchang for up to 366 instants at one place",
+                    "description": "Results come back in the order of dates.",
+                    "security": [
+                        { "ApiKeyAuth": [] },
+                        { "BearerAuth": [] }
+                    ],
+                    "requestBody": {
+                        "required": true,
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/PanchangBatchRequest" }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {
+                            "description": "Panchang, one entry per date",
+                            "content": {
+                                "application/json": {
+                                    "schema": { "$ref": "#/components/schemas/PanchangBatchResponse" }
+                                }
+                            }
+                        },
+                        "400": { "$ref": "#/components/responses/BadRequest" },
+                        "401": { "$ref": "#/components/responses/Unauthorized" },
+                        "422": { "$ref": "#/components/responses/UnprocessableBody" }
+                    }
+                }
+            },
+            "/analysis/yogas": {
+                "post": {
+                    "summary": "Detect classical yogas from graha positions",
+                    "description": "Works on positions you already have. POST /chart/sidereal returns the same detections in data.extensions.yogas.",
+                    "security": [
+                        { "ApiKeyAuth": [] },
+                        { "BearerAuth": [] }
+                    ],
+                    "requestBody": {
+                        "required": true,
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/YogasAnalysisRequest" }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {
+                            "description": "Detected yogas",
+                            "content": {
+                                "application/json": {
+                                    "schema": { "$ref": "#/components/schemas/YogasAnalysisResponse" }
+                                }
+                            }
+                        },
+                        "400": { "$ref": "#/components/responses/BadRequest" },
+                        "401": { "$ref": "#/components/responses/Unauthorized" },
+                        "422": { "$ref": "#/components/responses/UnprocessableBody" }
+                    }
+                }
             }
         },
         "components": {
+            "responses": {
+                "BadRequest": {
+                    "description": "A value could not be used, such as an unreadable date or an unsupported ayanamsa.",
+                    "content": {
+                        "application/json": {
+                            "schema": { "$ref": "#/components/schemas/ErrorPayload" }
+                        }
+                    }
+                },
+                "Unauthorized": {
+                    "description": "The API key is missing or not valid.",
+                    "content": {
+                        "application/json": {
+                            "schema": { "$ref": "#/components/schemas/ErrorPayload" }
+                        }
+                    }
+                },
+                "UnprocessableBody": {
+                    "description": "The JSON body does not match the request schema, such as a missing required field. The body is plain text.",
+                    "content": {
+                        "text/plain": { "schema": { "type": "string" } }
+                    }
+                }
+            },
             "securitySchemes": {
                 "ApiKeyAuth": {
                     "type": "apiKey",
@@ -1858,6 +2005,300 @@ pub fn openapi_spec() -> Value {
                 }
             },
             "schemas": {
+                "ErrorPayload": {
+                    "type": "object",
+                    "required": ["error"],
+                    "properties": { "error": { "type": "string" } }
+                },
+                "Rashi": {
+                    "type": "string",
+                    "enum": [
+                        "mesha", "vrishabha", "mithuna", "karka", "simha", "kanya", "tula",
+                        "vrischika", "dhanu", "makara", "kumbha", "meena"
+                    ]
+                },
+                "Nakshatra": {
+                    "type": "string",
+                    "enum": [
+                        "ashwini", "bharani", "krittika", "rohini", "mrigashira", "ardra",
+                        "punarvasu", "pushya", "ashlesha", "magha", "purva_phalguni",
+                        "uttara_phalguni", "hasta", "chitra", "swati", "vishakha", "anuradha",
+                        "jyeshtha", "mula", "purva_ashadha", "uttara_ashadha", "shravana",
+                        "dhanishta", "shatabhisha", "purva_bhadrapada", "uttara_bhadrapada",
+                        "revati"
+                    ]
+                },
+                "DashaRequest": {
+                    "type": "object",
+                    "required": ["moon_sidereal_longitude_deg", "birth_time_utc_rfc3339"],
+                    "properties": {
+                        "moon_sidereal_longitude_deg": {
+                            "type": "number",
+                            "description": "Sidereal longitude of the Moon at birth, in degrees. POST /chart/sidereal returns it as data.moon_sidereal_longitude_deg."
+                        },
+                        "birth_time_utc_rfc3339": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Birth time as an RFC 3339 timestamp, for example 1990-01-01T06:30:00Z."
+                        },
+                        "as_of_utc_rfc3339": {
+                            "type": ["string", "null"],
+                            "format": "date-time",
+                            "description": "RFC 3339 instant whose running periods are returned in dasha and current. When omitted or null: the birth instant if include_timeline is false, or the current UTC time if include_timeline is true."
+                        },
+                        "include_timeline": {
+                            "type": ["boolean", "null"],
+                            "default": false,
+                            "description": "When true, also returns current and timeline, and schema_version is dasha_v2. Defaults to false."
+                        }
+                    }
+                },
+                "DashaResponse": {
+                    "type": "object",
+                    "required": ["data", "metadata"],
+                    "properties": {
+                        "data": { "$ref": "#/components/schemas/DashaPayload" },
+                        "metadata": { "$ref": "#/components/schemas/ResultMetadata" }
+                    }
+                },
+                "DashaPayload": {
+                    "type": "object",
+                    "required": ["dasha", "schema_version"],
+                    "properties": {
+                        "dasha": {
+                            "$ref": "#/components/schemas/VimshottariDasha",
+                            "description": "Mahadasha, antardasha and pratyantardasha running at the as-of instant."
+                        },
+                        "schema_version": {
+                            "type": "string",
+                            "enum": ["dasha_v1", "dasha_v2"],
+                            "description": "dasha_v2 when include_timeline is true, otherwise dasha_v1."
+                        },
+                        "current": {
+                            "$ref": "#/components/schemas/VimshottariDasha",
+                            "description": "Same content as dasha. Present only when include_timeline is true."
+                        },
+                        "timeline": {
+                            "$ref": "#/components/schemas/VimshottariTimeline",
+                            "description": "Present only when include_timeline is true."
+                        }
+                    }
+                },
+                "PanchangRequest": {
+                    "type": "object",
+                    "required": ["datetime", "geo", "ayanamsa"],
+                    "properties": {
+                        "datetime": { "$ref": "#/components/schemas/DateTimeInput" },
+                        "geo": { "$ref": "#/components/schemas/GeolocationInput" },
+                        "ayanamsa": {
+                            "type": "string",
+                            "enum": ["lahiri", "raman", "krishnamurti", "custom"],
+                            "description": "Only lahiri is supported today. Any other value returns 400."
+                        },
+                        "gravitational_deflection": {
+                            "type": ["boolean", "null"],
+                            "description": "Defaults to the engine setting, reported as gravitational_deflection by GET /provenance."
+                        }
+                    }
+                },
+                "PanchangResponse": {
+                    "type": "object",
+                    "required": ["data", "metadata"],
+                    "properties": {
+                        "data": { "$ref": "#/components/schemas/PanchangPayload" },
+                        "metadata": { "$ref": "#/components/schemas/ResultMetadata" }
+                    }
+                },
+                "PanchangPayload": {
+                    "type": "object",
+                    "required": ["schema_version", "panchang"],
+                    "properties": {
+                        "schema_version": { "const": PANCHANG_SCHEMA_VERSION },
+                        "panchang": { "$ref": "#/components/schemas/PanchangDay" }
+                    }
+                },
+                "PanchangBatchRequest": {
+                    "type": "object",
+                    "required": ["dates", "geo", "ayanamsa"],
+                    "properties": {
+                        "dates": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 366,
+                            "items": { "$ref": "#/components/schemas/DateTimeInput" }
+                        },
+                        "geo": { "$ref": "#/components/schemas/GeolocationInput" },
+                        "ayanamsa": {
+                            "type": "string",
+                            "enum": ["lahiri", "raman", "krishnamurti", "custom"],
+                            "description": "Only lahiri is supported today. Any other value returns 400."
+                        },
+                        "gravitational_deflection": {
+                            "type": ["boolean", "null"],
+                            "description": "Defaults to the engine setting, reported as gravitational_deflection by GET /provenance."
+                        }
+                    }
+                },
+                "PanchangBatchResponse": {
+                    "type": "object",
+                    "required": ["data", "metadata"],
+                    "properties": {
+                        "data": { "$ref": "#/components/schemas/PanchangBatchPayload" },
+                        "metadata": { "$ref": "#/components/schemas/ResultMetadata" }
+                    }
+                },
+                "PanchangBatchPayload": {
+                    "type": "object",
+                    "required": ["schema_version", "panchang"],
+                    "properties": {
+                        "schema_version": { "const": PANCHANG_SCHEMA_VERSION },
+                        "panchang": {
+                            "type": "array",
+                            "items": { "$ref": "#/components/schemas/PanchangDay" }
+                        }
+                    }
+                },
+                "PanchangDay": {
+                    "type": "object",
+                    "required": [
+                        "datetime_utc_rfc3339",
+                        "tithi_num",
+                        "tithi_name",
+                        "nakshatra",
+                        "nakshatra_pada",
+                        "yoga_index",
+                        "yoga_name",
+                        "karana_name",
+                        "vara_index",
+                        "vara_name",
+                        "sunrise_utc_rfc3339",
+                        "sunset_utc_rfc3339",
+                        "solar_noon_utc_rfc3339",
+                        "rahu_kaal",
+                        "abhijit_muhurat",
+                        "abhijit_valid",
+                        "moon_sidereal_longitude_deg",
+                        "sun_sidereal_longitude_deg"
+                    ],
+                    "properties": {
+                        "datetime_utc_rfc3339": { "type": "string", "format": "date-time" },
+                        "tithi_num": { "type": "integer", "minimum": 1, "maximum": 30 },
+                        "tithi_name": { "type": "string" },
+                        "nakshatra": { "$ref": "#/components/schemas/Nakshatra" },
+                        "nakshatra_pada": { "type": "integer", "minimum": 1, "maximum": 4 },
+                        "yoga_index": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 26,
+                            "description": "Zero-based: 0 is Vishkumbha."
+                        },
+                        "yoga_name": { "type": "string" },
+                        "karana_name": { "type": "string" },
+                        "vara_index": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 6,
+                            "description": "Weekday in IST. 0 is Sunday (Ravivara)."
+                        },
+                        "vara_name": { "type": "string" },
+                        "sunrise_utc_rfc3339": { "type": "string", "format": "date-time" },
+                        "sunset_utc_rfc3339": { "type": "string", "format": "date-time" },
+                        "solar_noon_utc_rfc3339": { "type": "string", "format": "date-time" },
+                        "rahu_kaal": { "$ref": "#/components/schemas/PanchangTimeWindow" },
+                        "abhijit_muhurat": { "$ref": "#/components/schemas/PanchangTimeWindow" },
+                        "abhijit_valid": {
+                            "type": "boolean",
+                            "description": "False on Wednesdays."
+                        },
+                        "moon_sidereal_longitude_deg": { "type": "number" },
+                        "sun_sidereal_longitude_deg": { "type": "number" }
+                    }
+                },
+                "PanchangTimeWindow": {
+                    "type": "object",
+                    "required": ["start_utc_rfc3339", "end_utc_rfc3339", "label"],
+                    "properties": {
+                        "start_utc_rfc3339": { "type": "string", "format": "date-time" },
+                        "end_utc_rfc3339": { "type": "string", "format": "date-time" },
+                        "label": { "type": "string", "description": "The window in IST, for display." }
+                    }
+                },
+                "YogasAnalysisRequest": {
+                    "type": "object",
+                    "required": ["lagna_rashi", "grahas"],
+                    "properties": {
+                        "lagna_rashi": { "$ref": "#/components/schemas/Rashi" },
+                        "grahas": {
+                            "type": "array",
+                            "items": { "$ref": "#/components/schemas/YogaGrahaInput" }
+                        }
+                    }
+                },
+                "YogaGrahaInput": {
+                    "type": "object",
+                    "required": ["body", "sidereal_longitude_deg", "whole_sign_house"],
+                    "properties": {
+                        "body": { "$ref": "#/components/schemas/CelestialBody" },
+                        "sidereal_longitude_deg": { "type": "number" },
+                        "whole_sign_house": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12,
+                            "description": "House counted from the lagna rashi, which is house 1."
+                        }
+                    }
+                },
+                "YogasAnalysisResponse": {
+                    "type": "object",
+                    "required": ["data", "metadata"],
+                    "properties": {
+                        "data": { "$ref": "#/components/schemas/YogasAnalysisPayload" },
+                        "metadata": { "$ref": "#/components/schemas/ResultMetadata" }
+                    }
+                },
+                "YogasAnalysisPayload": {
+                    "type": "object",
+                    "required": ["schema_version", "yogas"],
+                    "properties": {
+                        "schema_version": { "const": "yogas_v1" },
+                        "yogas": {
+                            "type": "array",
+                            "items": { "$ref": "#/components/schemas/DetectedYoga" },
+                            "description": "Only the yogas that were found. Empty when there are none."
+                        }
+                    }
+                },
+                "DetectedYoga": {
+                    "type": "object",
+                    "required": [
+                        "key",
+                        "name",
+                        "planets_involved",
+                        "houses_involved",
+                        "strength",
+                        "voice_line"
+                    ],
+                    "properties": {
+                        "key": {
+                            "type": "string",
+                            "enum": astro_vedic::all_yoga_keys(),
+                            "description": "Stable machine key."
+                        },
+                        "name": { "type": "string" },
+                        "planets_involved": { "type": "array", "items": { "type": "string" } },
+                        "houses_involved": {
+                            "type": "array",
+                            "items": { "type": "integer", "minimum": 1, "maximum": 12 }
+                        },
+                        "strength": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "1.0 is a textbook formation. Lower values mark partial forms."
+                        },
+                        "voice_line": { "type": "string", "description": "One-line description for display." }
+                    }
+                },
                 "PositionsRequest": {
                     "type": "object",
                     "required": ["julian_day", "bodies"],
@@ -1954,7 +2395,10 @@ pub fn openapi_spec() -> Value {
                         "geo": { "$ref": "#/components/schemas/GeolocationInput" },
                         "ayanamsa": { "type": "string", "enum": ["lahiri", "raman", "krishnamurti", "custom"] },
                         "gravitational_deflection": { "type": "boolean" },
-                        "as_of": { "$ref": "#/components/schemas/DateTimeInput" },
+                        "as_of": {
+                            "$ref": "#/components/schemas/DateTimeInput",
+                            "description": "Instant whose running dasha periods are returned in data.dasha. Defaults to the birth instant (datetime)."
+                        },
                         "compact": {
                             "type": "boolean",
                             "description": "When true, omits houses, dasha, and heavy per-graha metadata fields."
@@ -3374,6 +3818,122 @@ mod tests {
 
         assert!(auth.is_valid_key("env-key"));
         std::env::remove_var(VALID_API_KEYS_ENV_VAR);
+    }
+
+    /// Checks a JSON value against a schema in the spec, and that the schema names every field.
+    fn assert_matches_schema(spec: &Value, schema: &Value, value: &Value, at: &str) {
+        if let Some(reference) = schema["$ref"].as_str() {
+            let target = spec.pointer(&reference[1..]).unwrap_or_else(|| panic!("no {reference}"));
+            return assert_matches_schema(spec, target, value, at);
+        }
+        if let Some(expected) = schema.get("const") {
+            assert_eq!(value, expected, "{at}");
+        }
+        if let Some(allowed) = schema["enum"].as_array() {
+            assert!(allowed.contains(value), "{at}: {value} is not in the enum");
+        }
+        match schema["type"].as_str() {
+            Some("object") => {
+                let fields = value.as_object().unwrap_or_else(|| panic!("{at} must be an object"));
+                for name in schema["required"].as_array().into_iter().flatten() {
+                    assert!(fields.contains_key(name.as_str().unwrap()), "{at}: missing {name}");
+                }
+                for (name, field) in fields {
+                    let property = &schema["properties"][name];
+                    assert!(property.is_object(), "{at}.{name} is not documented");
+                    assert_matches_schema(spec, property, field, &format!("{at}.{name}"));
+                }
+            }
+            Some("array") => {
+                for item in value.as_array().unwrap_or_else(|| panic!("{at} must be an array")) {
+                    assert_matches_schema(spec, &schema["items"], item, &format!("{at}[]"));
+                }
+            }
+            Some("string") => assert!(value.is_string(), "{at} must be a string"),
+            Some("integer") => assert!(value.is_u64(), "{at} must be an integer"),
+            Some("number") => assert!(value.is_number(), "{at} must be a number"),
+            Some("boolean") => assert!(value.is_boolean(), "{at} must be a boolean"),
+            _ => {}
+        }
+    }
+
+    #[tokio::test]
+    async fn openapi_schemas_match_real_responses() {
+        const PLACE: &str = r#""geo":{"latitude_deg":12.97,"longitude_deg":77.59},"ayanamsa":"lahiri","gravitational_deflection":true"#;
+        let cases = [
+            (
+                "/dasha",
+                r#"{"moon_sidereal_longitude_deg":100.0,"birth_time_utc_rfc3339":"2000-01-01T12:00:00Z"}"#.to_owned(),
+            ),
+            (
+                "/dasha",
+                r#"{"moon_sidereal_longitude_deg":100.0,"birth_time_utc_rfc3339":"2000-01-01T12:00:00Z","as_of_utc_rfc3339":"2020-01-01T00:00:00Z","include_timeline":true}"#.to_owned(),
+            ),
+            (
+                "/panchang/daily",
+                format!(r#"{{"datetime":{{"kind":"utc","utc":"2000-01-01T12:00:00Z"}},{PLACE}}}"#),
+            ),
+            (
+                "/panchang/batch",
+                format!(r#"{{"dates":[{{"kind":"utc","utc":"2000-01-01T12:00:00Z"}}],{PLACE}}}"#),
+            ),
+            (
+                "/analysis/yogas",
+                r#"{"lagna_rashi":"karka","grahas":[{"body":"moon","sidereal_longitude_deg":100.0,"whole_sign_house":1},{"body":"mars","sidereal_longitude_deg":102.0,"whole_sign_house":1}]}"#.to_owned(),
+            ),
+        ];
+        let spec = openapi_spec();
+        for (path, body) in cases {
+            let operation = &spec["paths"][path]["post"];
+            let request_schema = &operation["requestBody"]["content"]["application/json"]["schema"];
+            let request: Value = serde_json::from_str(&body).expect("request must parse");
+            assert_matches_schema(&spec, request_schema, &request, path);
+
+            let response = test_app()
+                .oneshot(
+                    Request::builder()
+                        .method(Method::POST)
+                        .uri(path)
+                        .header("content-type", "application/json")
+                        .header(API_KEY_HEADER, TEST_API_KEY)
+                        .body(Body::from(body))
+                        .expect("request must build"),
+                )
+                .await
+                .expect("response must succeed");
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            let bytes = to_bytes(response.into_body(), usize::MAX).await.expect("body");
+            let json: Value = serde_json::from_slice(&bytes).expect("body must be valid json");
+            let schema = &operation["responses"]["200"]["content"]["application/json"]["schema"];
+            assert_matches_schema(&spec, schema, &json, path);
+        }
+    }
+
+    #[test]
+    fn openapi_covers_every_customer_route_and_resolves_every_ref() {
+        let spec = openapi_spec();
+        for path in [
+            "/positions",
+            "/positions/sidereal",
+            "/chart/sidereal",
+            "/dasha",
+            "/panchang/daily",
+            "/panchang/batch",
+            "/analysis/yogas",
+        ] {
+            assert!(spec["paths"][path]["post"].is_object(), "{path} is not documented");
+        }
+        fn check_refs(spec: &Value, node: &Value) {
+            if let Some(reference) = node["$ref"].as_str() {
+                assert!(spec.pointer(&reference[1..]).is_some(), "{reference} does not resolve");
+            }
+            match node {
+                Value::Object(map) => map.values().for_each(|child| check_refs(spec, child)),
+                Value::Array(items) => items.iter().for_each(|child| check_refs(spec, child)),
+                _ => {}
+            }
+        }
+        check_refs(&spec, &spec);
     }
 
     #[tokio::test]

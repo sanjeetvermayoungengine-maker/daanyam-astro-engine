@@ -1,6 +1,6 @@
 //! Daily Panchang limbs from sidereal Sun/Moon longitudes and solar times.
 
-use chrono::{DateTime, Datelike, TimeZone, Timelike, Utc};
+use chrono::{DateTime, Datelike, Duration, NaiveDate, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 
 use astro_core::GeolocationInput;
@@ -84,18 +84,22 @@ pub struct SolarTimes {
 }
 
 /// Compute Panchang for one instant using sidereal longitudes at that moment.
+///
+/// `civil_date` is the calendar day at the place. It selects the weekday and the day whose solar
+/// times are returned, so neither depends on the time of day in `utc`.
 pub fn compute_panchang_day(
     utc: DateTime<Utc>,
+    civil_date: NaiveDate,
     geo: &GeolocationInput,
     moon_sidereal_longitude_deg: f64,
     sun_sidereal_longitude_deg: f64,
 ) -> PanchangDay {
-    let solar = solar_times_for_date(utc, geo.latitude_deg, geo.longitude_deg);
+    let solar = solar_times_for_date(civil_date, geo.latitude_deg, geo.longitude_deg);
     let tithi = tithi_from_longitudes(moon_sidereal_longitude_deg, sun_sidereal_longitude_deg);
     let division = sidereal_division(moon_sidereal_longitude_deg);
     let yoga = yoga_from_longitudes(moon_sidereal_longitude_deg, sun_sidereal_longitude_deg);
-    let karana = karana_from_tithi(tithi.num);
-    let vara = vara_for_ist_weekday(utc);
+    let karana = karana_from_longitudes(moon_sidereal_longitude_deg, sun_sidereal_longitude_deg);
+    let vara = vara_for_date(civil_date);
     let rahu = rahu_kaal(&solar, vara.index);
     let abhijit = abhijit_muhurat(&solar, vara.index);
 
@@ -192,92 +196,57 @@ fn yoga_from_longitudes(moon_lon: f64, sun_lon: f64) -> YogaInfo {
     YogaInfo { index, name: YOGA_NAMES[index as usize].to_string() }
 }
 
-fn karana_from_tithi(tithi_num: u8) -> String {
-    let karana_index = (tithi_num as i32 - 1) * 2 + 1;
-    if karana_index <= 0 {
-        return KARANA_REPEATING[0].to_string();
+/// A karana is half a tithi: 6 degrees of Moon-Sun separation, 60 in a lunar month.
+fn karana_from_longitudes(moon_lon: f64, sun_lon: f64) -> String {
+    let half_tithi = ((moon_lon - sun_lon).rem_euclid(360.0) / 6.0).floor() as usize;
+    match half_tithi {
+        0 => KARANA_FIXED[0],
+        1..=56 => KARANA_REPEATING[(half_tithi - 1) % 7],
+        _ => KARANA_FIXED[(half_tithi - 56).min(3)],
     }
-    if karana_index == 1 {
-        return KARANA_FIXED[0].to_string();
-    }
-    if karana_index >= 58 {
-        return KARANA_FIXED[(karana_index - 57) as usize].to_string();
-    }
-    KARANA_REPEATING[((karana_index - 2) % 7) as usize].to_string()
+    .to_string()
 }
 
-fn vara_for_ist_weekday(utc: DateTime<Utc>) -> VaraInfo {
-    let ist_offset = chrono::FixedOffset::east_opt(5 * 3600 + 30 * 60).expect("IST offset");
-    let ist = utc.with_timezone(&ist_offset);
-    let index = ist.weekday().num_days_from_sunday() as u8;
+fn vara_for_date(date: NaiveDate) -> VaraInfo {
+    let index = date.weekday().num_days_from_sunday() as u8;
     VaraInfo { index, name: VARA_NAMES[index as usize].to_string() }
 }
 
-/// NOAA-style solar times (ported from webapp `muhuratUtils.ts`).
-pub fn solar_times_for_date(date: DateTime<Utc>, lat: f64, lon: f64) -> SolarTimes {
-    let jd = julian_day_from_datetime(date);
-    let n = jd - 2451545.0 + 0.0008;
+/// Sunrise, sunset and solar noon for one calendar day at a place.
+///
+/// Uses the short solar-position series, which stays within about 3 minutes of the NOAA
+/// algorithm between 1950 and 2050 at the latitudes tested (up to 51.5 degrees). The day count
+/// must be a whole number: a fraction moves every result by that much.
+pub fn solar_times_for_date(date: NaiveDate, lat: f64, lon: f64) -> SolarTimes {
+    let j2000 = NaiveDate::from_ymd_opt(2000, 1, 1).expect("valid date");
+    let n = (date - j2000).num_days() as f64;
     let j_star = n - lon / 360.0;
     let m = ((357.5291 + 0.98560028 * j_star) % 360.0 + 360.0) % 360.0;
     let c = 1.9148 * (m.to_radians()).sin()
         + 0.02 * (2.0 * m.to_radians()).sin()
         + 0.0003 * (3.0 * m.to_radians()).sin();
     let lambda = ((m + c + 180.0 + 102.9372) % 360.0 + 360.0) % 360.0;
-    let j_transit = 2451545.0 + j_star + 0.0053 * (m.to_radians()).sin()
-        - 0.0069 * (2.0 * lambda.to_radians()).sin();
+    let transit =
+        j_star + 0.0053 * (m.to_radians()).sin() - 0.0069 * (2.0 * lambda.to_radians()).sin();
     let sin_dec = (lambda.to_radians()).sin() * (23.4397_f64.to_radians()).sin();
     let cos_h = ((-0.833_f64.to_radians()).sin() - (lat.to_radians()).sin() * sin_dec)
         / ((lat.to_radians()).cos() * (sin_dec.asin()).cos());
     let h = cos_h.clamp(-1.0, 1.0).acos().to_degrees();
-    let j_rise = j_transit - h / 360.0;
-    let j_set = j_transit + h / 360.0;
 
     SolarTimes {
-        sunrise: julian_to_utc(j_rise),
-        sunset: julian_to_utc(j_set),
-        solar_noon: julian_to_utc(j_transit),
+        sunrise: j2000_days_to_utc(transit - h / 360.0),
+        sunset: j2000_days_to_utc(transit + h / 360.0),
+        solar_noon: j2000_days_to_utc(transit),
     }
 }
 
-fn julian_day_from_datetime(dt: DateTime<Utc>) -> f64 {
-    let y = dt.year();
-    let m = dt.month() as i32;
-    let d = dt.day() as i32;
-    let (y, m) = if m <= 2 { (y - 1, m + 12) } else { (y, m) };
-    let a = y / 100;
-    let b = 2 - a + a / 4;
-    let day_fraction =
-        (dt.hour() as f64 + dt.minute() as f64 / 60.0 + dt.second() as f64 / 3600.0) / 24.0;
-    (365.25 * (y + 4716) as f64).floor()
-        + (30.6001 * (m + 1) as f64).floor()
-        + d as f64
-        + day_fraction
-        + b as f64
-        - 1524.5
-}
-
-fn julian_to_utc(jd: f64) -> DateTime<Utc> {
-    let z = (jd + 0.5).floor();
-    let f = jd + 0.5 - z;
-    let mut a = z as i64;
-    if z >= 2299161.0 {
-        let alpha = ((z - 1867216.25) / 36524.25).floor();
-        a = (z + 1.0 + alpha - (alpha / 4.0).floor()) as i64;
-    }
-    let b = a + 1524;
-    let c = ((b as f64 - 122.1) / 365.25).floor() as i64;
-    let d = (365.25 * c as f64).floor() as i64;
-    let e = ((b - d) as f64 / 30.6001).floor() as i64;
-    let day = b - d - (30.6001 * e as f64).floor() as i64;
-    let month = if e < 14 { e - 1 } else { e - 13 };
-    let year = if month > 2 { c - 4716 } else { c - 4715 };
-    let hours = f * 24.0;
-    let hour = hours.floor() as u32;
-    let minutes = ((hours - hour as f64) * 60.0).floor() as u32;
-    let seconds = ((((hours - hour as f64) * 60.0) - minutes as f64) * 60.0).round() as u32;
-    Utc.with_ymd_and_hms(year as i32, month as u32, day as u32, hour, minutes, seconds)
-        .single()
-        .expect("valid julian conversion")
+/// Days since 2000-01-01T12:00:00Z, rounded to the nearest second.
+fn j2000_days_to_utc(days: f64) -> DateTime<Utc> {
+    let epoch = NaiveDate::from_ymd_opt(2000, 1, 1)
+        .and_then(|date| date.and_hms_opt(12, 0, 0))
+        .expect("valid epoch")
+        .and_utc();
+    epoch + Duration::seconds((days * 86_400.0).round() as i64)
 }
 
 struct AbhijitResult {
@@ -289,9 +258,8 @@ fn rahu_kaal(solar: &SolarTimes, weekday: u8) -> PanchangTimeWindow {
     let day_ms = (solar.sunset - solar.sunrise).num_milliseconds() as f64;
     let part_ms = day_ms / 8.0;
     let part_index = RAHU_KAAL_PART[weekday as usize] as f64;
-    let start =
-        solar.sunrise + chrono::Duration::milliseconds(((part_index - 1.0) * part_ms) as i64);
-    let end = solar.sunrise + chrono::Duration::milliseconds((part_index * part_ms) as i64);
+    let start = solar.sunrise + Duration::milliseconds(((part_index - 1.0) * part_ms) as i64);
+    let end = solar.sunrise + Duration::milliseconds((part_index * part_ms) as i64);
     PanchangTimeWindow {
         start_utc_rfc3339: start.to_rfc3339(),
         end_utc_rfc3339: end.to_rfc3339(),
@@ -300,8 +268,8 @@ fn rahu_kaal(solar: &SolarTimes, weekday: u8) -> PanchangTimeWindow {
 }
 
 fn abhijit_muhurat(solar: &SolarTimes, weekday: u8) -> AbhijitResult {
-    let start = solar.solar_noon - chrono::Duration::minutes(24);
-    let end = solar.solar_noon + chrono::Duration::minutes(24);
+    let start = solar.solar_noon - Duration::minutes(24);
+    let end = solar.solar_noon + Duration::minutes(24);
     AbhijitResult {
         window: PanchangTimeWindow {
             start_utc_rfc3339: start.to_rfc3339(),
@@ -336,5 +304,109 @@ mod tests {
     fn yoga_index_in_range() {
         let y = yoga_from_longitudes(100.0, 50.0);
         assert!(y.index < 27);
+    }
+
+    fn date(y: i32, m: u32, d: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(y, m, d).expect("valid date")
+    }
+
+    #[test]
+    fn solar_times_match_noaa_reference() {
+        // Expected values come from a separate implementation of the NOAA solar algorithm.
+        let cases = [
+            (
+                date(2026, 12, 25),
+                12.9716,
+                77.5946,
+                "2026-12-25T01:08:36Z",
+                "2026-12-25T12:30:34Z",
+                "2026-12-25T06:49:34Z",
+            ),
+            (
+                date(2027, 6, 21),
+                28.6139,
+                77.209,
+                "2027-06-20T23:53:51Z",
+                "2027-06-21T13:51:57Z",
+                "2027-06-21T06:52:53Z",
+            ),
+            (
+                date(1990, 1, 1),
+                12.9716,
+                77.5946,
+                "1990-01-01T01:11:42Z",
+                "1990-01-01T12:34:27Z",
+                "1990-01-01T06:53:03Z",
+            ),
+            (
+                date(2027, 3, 20),
+                51.5074,
+                -0.1278,
+                "2027-03-20T06:03:55Z",
+                "2027-03-20T18:13:07Z",
+                "2027-03-20T12:08:01Z",
+            ),
+            (
+                date(2027, 12, 21),
+                34.0522,
+                -118.2437,
+                "2027-12-21T14:54:34Z",
+                "2027-12-22T00:47:37Z",
+                "2027-12-21T19:51:05Z",
+            ),
+            (
+                date(2027, 12, 21),
+                -33.8688,
+                151.2093,
+                "2027-12-20T18:40:32Z",
+                "2027-12-21T09:05:18Z",
+                "2027-12-21T01:52:55Z",
+            ),
+        ];
+        for (day, lat, lon, sunrise, sunset, noon) in cases {
+            let solar = solar_times_for_date(day, lat, lon);
+            for (got, want) in
+                [(solar.sunrise, sunrise), (solar.sunset, sunset), (solar.solar_noon, noon)]
+            {
+                let want: DateTime<Utc> = want.parse().expect("reference time");
+                let error = (got - want).num_seconds().abs();
+                assert!(error <= 120, "{day} {lat},{lon}: got {got}, want {want}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_day_converts_without_panicking() {
+        let geo =
+            GeolocationInput { latitude_deg: 12.9716, longitude_deg: 77.5946, elevation_m: None };
+        let mut previous: Option<SolarTimes> = None;
+        for day in date(1900, 1, 1).iter_days().take_while(|d| *d < date(2100, 1, 1)) {
+            let solar = solar_times_for_date(day, geo.latitude_deg, geo.longitude_deg);
+            assert_eq!(solar.solar_noon.date_naive(), day);
+            assert!(solar.sunrise < solar.solar_noon && solar.solar_noon < solar.sunset);
+            if let Some(previous) = previous {
+                let gap = (solar.solar_noon - previous.solar_noon).num_seconds();
+                assert!((gap - 86_400).abs() < 60, "{day}: {gap}");
+            }
+            previous = Some(solar);
+        }
+    }
+
+    #[test]
+    fn karana_names_both_halves_of_each_tithi() {
+        let karana = |separation: f64| karana_from_longitudes((350.0 + separation) % 360.0, 350.0);
+        for (separation, name) in [
+            (3.0, "Kimstughna"),    // tithi 1, first half
+            (9.0, "Bava"),          // tithi 1, second half
+            (15.0, "Balava"),       // tithi 2, first half
+            (45.0, "Vishti"),       // tithi 4, second half
+            (51.0, "Bava"),         // tithi 5, first half
+            (339.0, "Vishti"),      // tithi 29, first half
+            (345.0, "Shakuni"),     // tithi 29, second half
+            (351.0, "Chatushpada"), // tithi 30, first half
+            (357.0, "Naga"),        // tithi 30, second half
+        ] {
+            assert_eq!(karana(separation), name, "separation {separation}");
+        }
     }
 }

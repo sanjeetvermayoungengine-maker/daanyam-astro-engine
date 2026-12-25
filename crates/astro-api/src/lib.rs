@@ -9,7 +9,7 @@ use std::{
 };
 
 use astro_core::{
-    time::{julian_day, resolve_datetime_input, utc_julian_day_to_tdb_julian_day},
+    time::{civil_date, julian_day, resolve_datetime_input, utc_julian_day_to_tdb_julian_day},
     AyanamsaModel, BodyComputationMeta, BodyPosition, CelestialBody, ComputationResult,
     CoordinateFrame, DateTimeInput, De440Backend, EngineConfig, EngineMode, EphemerisBackend,
     GeolocationInput, HouseSystem, InMemoryBackend, PositionResult, ResultMetadata,
@@ -1339,7 +1339,13 @@ fn compute_panchang_for_request(
     )?;
     let sun = positions.iter().find(|p| p.body == CelestialBody::Sun).expect("sun position");
     let moon = positions.iter().find(|p| p.body == CelestialBody::Moon).expect("moon position");
-    Ok(compute_panchang_day(utc, &geo, moon.sidereal_longitude_deg, sun.sidereal_longitude_deg))
+    Ok(compute_panchang_day(
+        utc,
+        civil_date(datetime),
+        &geo,
+        moon.sidereal_longitude_deg,
+        sun.sidereal_longitude_deg,
+    ))
 }
 
 fn build_yoga_chart_facts(
@@ -1875,6 +1881,7 @@ pub fn openapi_spec() -> Value {
             "/panchang/daily": {
                 "post": {
                     "summary": "Compute the Panchang for one instant and place",
+                    "description": "Tithi, nakshatra, yoga and karana are for the exact instant. The weekday, sunrise, sunset, solar noon, Rahu Kaal and Abhijit are for its calendar day: the date in a local or offset datetime, or the date in India (IST) for a utc datetime. Outside India, send a local or offset datetime.",
                     "security": [
                         { "ApiKeyAuth": [] },
                         { "BearerAuth": [] }
@@ -2193,12 +2200,12 @@ pub fn openapi_spec() -> Value {
                             "description": "Zero-based: 0 is Vishkumbha."
                         },
                         "yoga_name": { "type": "string" },
-                        "karana_name": { "type": "string" },
+                        "karana_name": { "type": "string", "description": "The half of the tithi running at the instant." },
                         "vara_index": {
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 6,
-                            "description": "Weekday in IST. 0 is Sunday (Ravivara)."
+                            "description": "Weekday of the calendar day. 0 is Sunday (Ravivara)."
                         },
                         "vara_name": { "type": "string" },
                         "sunrise_utc_rfc3339": { "type": "string", "format": "date-time" },
@@ -3855,6 +3862,89 @@ mod tests {
             Some("boolean") => assert!(value.is_boolean(), "{at} must be a boolean"),
             _ => {}
         }
+    }
+
+    async fn panchang_batch_days(dates: Vec<Value>, latitude: f64, longitude: f64) -> Vec<Value> {
+        let body = json!({
+            "dates": dates,
+            "geo": { "latitude_deg": latitude, "longitude_deg": longitude },
+            "ayanamsa": "lahiri"
+        });
+        let response = test_app()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/panchang/batch")
+                    .header("content-type", "application/json")
+                    .header(API_KEY_HEADER, TEST_API_KEY)
+                    .body(Body::from(body.to_string()))
+                    .expect("request must build"),
+            )
+            .await
+            .expect("request must succeed");
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_bytes(response.into_body(), usize::MAX).await.expect("body must be readable");
+        let payload: Value = serde_json::from_slice(&body).expect("json");
+        payload["data"]["panchang"].as_array().expect("panchang array").clone()
+    }
+
+    #[tokio::test]
+    async fn panchang_solar_times_do_not_depend_on_the_time_of_day() {
+        let dates = ["00:00:00", "06:30:00", "12:00:00", "23:59:59"]
+            .map(|time| json!({ "kind": "local", "local": format!("2026-12-25T{time}"), "timezone": "Asia/Kolkata" }));
+        let days = panchang_batch_days(dates.to_vec(), 12.9716, 77.5946).await;
+        for day in &days {
+            for field in [
+                "vara_name",
+                "sunrise_utc_rfc3339",
+                "sunset_utc_rfc3339",
+                "solar_noon_utc_rfc3339",
+                "rahu_kaal",
+                "abhijit_muhurat",
+            ] {
+                assert_eq!(day[field], days[0][field], "{field}");
+            }
+        }
+        assert_eq!(days[0]["vara_name"], "Shukravara");
+        assert!(days[0]["sunrise_utc_rfc3339"].as_str().unwrap().starts_with("2026-12-25T01:0"));
+    }
+
+    #[tokio::test]
+    async fn panchang_uses_the_callers_calendar_day() {
+        // Noon in Los Angeles is already the next day in India.
+        let days = panchang_batch_days(
+            vec![
+                json!({ "kind": "local", "local": "2026-12-25T12:00:00", "timezone": "America/Los_Angeles" }),
+                json!({ "kind": "offset", "datetime": "2026-12-25T12:00:00-08:00" }),
+            ],
+            34.0522,
+            -118.2437,
+        )
+        .await;
+        for day in &days {
+            assert_eq!(day["vara_name"], "Shukravara");
+            assert!(day["solar_noon_utc_rfc3339"].as_str().unwrap().starts_with("2026-12-25T19:5"));
+        }
+        // A UTC time names no place, so it uses the date in India.
+        let days = panchang_batch_days(
+            vec![json!({ "kind": "utc", "utc": "2026-12-24T20:00:00Z" })],
+            12.9716,
+            77.5946,
+        )
+        .await;
+        assert_eq!(days[0]["vara_name"], "Shukravara");
+    }
+
+    #[tokio::test]
+    async fn panchang_batch_handles_a_full_year_at_midnight_utc() {
+        // Eleven of these dates used to panic.
+        let start = chrono::NaiveDate::from_ymd_opt(2027, 1, 1).expect("valid date");
+        let dates = start
+            .iter_days()
+            .take(366)
+            .map(|day| json!({ "kind": "utc", "utc": format!("{day}T00:00:00Z") }))
+            .collect();
+        assert_eq!(panchang_batch_days(dates, 12.9716, 77.5946).await.len(), 366);
     }
 
     #[tokio::test]

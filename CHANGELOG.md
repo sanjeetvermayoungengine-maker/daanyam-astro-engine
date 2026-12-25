@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Panchang solar times:** sunrise, sunset, solar noon, Rahu Kaal and Abhijit moved with the time of day in the
+  request, by up to 12 hours. They now depend only on the calendar day and place. A constant 69-second
+  error is gone too. Results are within about 3 minutes of the NOAA algorithm.
+- **Panchang crash:** `POST /panchang/daily` and `/panchang/batch` panicked when a solar time rounded up to 60 seconds.
+- **Karana:** `karana_name` always named the first half of the tithi. It now names the half running at the instant.
+- **Calendar day:** the weekday and solar times use the date in a `local` or `offset` datetime. `utc` datetimes still
+  use the date in India. Before, every input used India's date for the weekday.
+
 ### Added
 
 - OpenAPI spec: `POST /dasha`, `POST /panchang/daily`, `POST /panchang/batch` and `POST /analysis/yogas`, with full

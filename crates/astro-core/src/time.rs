@@ -24,6 +24,16 @@ pub fn resolve_datetime_input(input: &DateTimeInput) -> Result<DateTime<Utc>, Ti
     }
 }
 
+/// The calendar day the input names. Local and offset inputs carry it. UTC inputs do not say
+/// where the day belongs, so they use the date in India (IST).
+pub fn civil_date(input: &DateTimeInput) -> NaiveDate {
+    match input {
+        DateTimeInput::Local(value) => value.local.date(),
+        DateTimeInput::Offset(value) => value.datetime.date_naive(),
+        DateTimeInput::Utc(value) => utc_to_fixed_offset(value.utc, 19_800).date_naive(),
+    }
+}
+
 pub fn resolve_local_datetime(
     local: &NaiveDateTime,
     timezone_name: &str,

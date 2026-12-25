@@ -751,6 +751,7 @@
             "type": "string"
           },
           "karana_name": {
+            "description": "The half of the tithi running at the instant.",
             "type": "string"
           },
           "moon_sidereal_longitude_deg": {
@@ -791,7 +792,7 @@
             "type": "integer"
           },
           "vara_index": {
-            "description": "Weekday in IST. 0 is Sunday (Ravivara).",
+            "description": "Weekday of the calendar day. 0 is Sunday (Ravivara).",
             "maximum": 6,
             "minimum": 0,
             "type": "integer"
@@ -1696,6 +1697,7 @@
     },
     "/panchang/daily": {
       "post": {
+        "description": "Tithi, nakshatra, yoga and karana are for the exact instant. The weekday, sunrise, sunset, solar noon, Rahu Kaal and Abhijit are for its calendar day: the date in a local or offset datetime, or the date in India (IST) for a utc datetime. Outside India, send a local or offset datetime.",
         "requestBody": {
           "content": {
             "application/json": {
